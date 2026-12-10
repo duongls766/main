@@ -38,6 +38,20 @@ html{background:#000;min-height:100%;overscroll-behavior-y:none}body{min-height:
 .stackActions{margin-top:16px}
 @media(prefers-reduced-motion:reduce){.stack,.stack>.pass,.stack.focused>.pass:not(.focusedCard){transition:none!important}}
 .backRows{gap:3px}.backRow{font-size:clamp(10.5px,3.15vw,13px)}
+
+/* Seasonal art and milestone finishes */
+.face{background:var(--art);isolation:isolate}
+.face:before{background:var(--wash,linear-gradient(90deg,#10102522,transparent));z-index:-1}
+.face:after{z-index:2}
+.monthArt{position:absolute;right:0;top:0;width:54%;height:100%;z-index:-2;background-image:url('./wallet-month-art.webp');background-size:200% 600%;background-position:var(--art-x) var(--art-y);background-repeat:no-repeat;mask-image:linear-gradient(90deg,transparent 0%,#000 40%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 40%);pointer-events:none}
+.back .monthArt{opacity:.22}
+.pass.gold .monthArt{filter:grayscale(1) sepia(1);opacity:.34;mix-blend-mode:multiply}
+.pass.holo .monthArt{opacity:.32;filter:saturate(.7);mix-blend-mode:multiply}
+.pass.holo .face{background-size:240% 240%;animation:walletHolo 11s ease-in-out infinite}
+.pass.holo .face:before{background:linear-gradient(115deg,transparent 25%,#ffffff08 37%,#ffffff95 49%,#ffffff12 58%,transparent 74%);background-size:260% 100%;animation:walletShine 6s ease-in-out infinite;z-index:-1}
+@keyframes walletHolo{0%,100%{background-position:0% 30%}50%{background-position:100% 70%}}
+@keyframes walletShine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.pass.holo .face,.pass.holo .face:before{animation:none!important}}
 </style></head><body><main><header class="top"><h1>Ví</h1><div class="controls"><button class="round" id="refresh" aria-label="Đồng bộ dữ liệu" title="Đồng bộ"><svg class="ico" viewBox="0 0 24 24"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 7"/></svg></button><div class="group"><button id="overview" aria-label="Tổng quan"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg></button><button id="more" aria-label="Tùy chọn"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button></div></div></header><div class="demo" id="demo" hidden>Chưa kết nối Webhook</div><div class="stack" id="stack" aria-label="Sổ tiết kiệm"></div><div id="emptyWallet" class="status" hidden>Chưa có sổ tiết kiệm nào có tiền.</div><div id="stackActions" class="stackActions" hidden><button id="cardDetails" class="detailLink">Chi tiết &amp; lịch sử <span aria-hidden="true">›</span></button></div><div id="status" class="status" role="status" aria-live="polite"></div><button id="connectNotice" class="connectNotice" hidden>Kết nối Webhook</button><button class="round floating" id="search" aria-label="Tìm sổ"><svg class="ico" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></button></main><dialog id="modal"><div class="handle"></div><div class="dialogTop"><h2 id="modalTitle"></h2><button class="round" id="close" aria-label="Đóng">×</button></div><div id="modalBody"></div></dialog>
 <script>
 'use strict';
@@ -71,20 +85,24 @@ function hasFunds(row){const i=(state?.map||map).principal;const n=row?.numbers?
 function visibleRows(){return (state?.rows||[]).filter(hasFunds)}
 function visibleOrder(){const ids=new Set(visibleRows().map(r=>r.id));return order.filter(id=>ids.has(id))}
 function moveVisible(id,to){const ids=visibleOrder(),from=ids.indexOf(id);if(from<0||to===from||to<0||to>=ids.length)return;ids.splice(from,1);ids.splice(to,0,id);const active=new Set(ids);let j=0;order=order.map(n=>active.has(n)?ids[j++]:n);layoutCards()}
-function theme(e,row){const [art,fg]=themes[(row.id-1)%6];e.style.setProperty('--art',art);e.style.setProperty('--fg',fg)}
+const seasonalPalettes=[['#444b98','#b29de5','#fff'],['#b83d79','#f6a5cd','#fff'],['#7565b7','#d2b9f2','#fff'],['#153f79','#4385bf','#fff'],['#597b39','#b8d685','#172b13'],['#08649a','#5bbde4','#fff'],['#6558a0','#d5a5c9','#fff'],['#293779','#8594d7','#fff'],['#5a4597','#b397df','#fff'],['#a64d32','#eeb47e','#fff'],['#315aa5','#84a9e4','#fff'],['#28568e','#9ac6f5','#fff']];
+function cardMonth(row){const n=Number(row?.numbers?.[1]??row?.cells?.[1]);return Number.isSafeInteger(n)&&n>0?(START_MONTH+n-1)%12:(START_MONTH+row.id-1)%12}
+function cardTier(n){return Number.isFinite(n)&&n>=10000000?'holo':Number.isFinite(n)&&n>=5000000?'gold':'regular'}
+function theme(e,row){const m=cardMonth(row),[a,b,fg]=seasonalPalettes[m],tier=cardTier(row?.numbers?.[(state?.map||map).principal]);let art='linear-gradient(125deg,'+a+','+b+')',ink=fg;e.classList.add(tier);e.style.setProperty('--art-x',m%2?'100%':'0%');e.style.setProperty('--art-y',(Math.floor(m/2)*20)+'%');if(tier==='gold'){art='linear-gradient(124deg,#a87329 0%,#e4b966 19%,#ffe7aa 34%,#d4a04b 49%,#f8d88d 65%,#b58134 85%,#efca7c 100%)';ink='#342308'}else if(tier==='holo'){art='linear-gradient(115deg,#d2c4ff,#b6f1e2,#b9d9ff,#f8cced,#fff0bf,#c4ebf3,#d2c4ff)';ink='#172237'}e.style.setProperty('--art',art);e.style.setProperty('--fg',ink);e.style.setProperty('--wash',tier==='regular'&&ink==='#fff'?'linear-gradient(90deg,#10102544 0%,#10102516 55%,transparent)':'linear-gradient(90deg,#ffffff22,transparent)')}
+
 function card(row,interactive=true){
  const open=!!row.history?.length,c=el(interactive?'button':'div','pass'+(open?'':' unopened'));theme(c,row);c.dataset.id=row.id;
  const inner=el('div','flipInner'),front=el('div','face front'),back=el('div','face back');
  const h=el('div','passHead');h.append(el('span','passName',val(row,'title')||'Sổ '+row.id));
  const b=el('div','passBody');b.append(el('div','balance',open?(val(row,'principal')||'—'):'Chưa mở'));
- const f=el('div','foot'),a=el('div'),z=el('div');a.append(el('div','label','Đáo hạn dự kiến'),el('b','',val(row,'maturity')||'—'));z.append(el('div','label','Lãi kỳ này'),el('b','',val(row,'interest')||'—'));f.append(a,z);front.append(h,b,f);
+ const f=el('div','foot'),a=el('div'),z=el('div');a.append(el('div','label','Đáo hạn dự kiến'),el('b','',val(row,'maturity')||'—'));z.append(el('div','label','Lãi kỳ này'),el('b','',val(row,'interest')||'—'));f.append(a,z);front.append(el('div','monthArt'),h,b,f);
 
  const bh=el('div','backHeader');bh.append(el('span','backTitle',val(row,'title')+' · Tổng quan'),el('span','backSubtitle','6 tháng'));
  const ba=el('div');ba.append(el('div','label',open?'Tổng nhận khi đáo hạn':'Trạng thái'),el('div','backAmount',open?(val(row,'total')||'—'):'Chưa mở'));
  const br=el('div','backRows');
  const data=open?[['Gốc tái tục',val(row,'principal')],['Lãi kỳ này',val(row,'interest')],['Lãi suất',val(row,'rate')],['Lãi suất thực',row.cells[12]],['Đáo hạn dự kiến',val(row,'maturity')]]:[['Kỳ hạn','6 tháng'],['Tổng gốc','—'],['Lãi kỳ này','—']];
  data.forEach(([k,v])=>{const r=el('div','backRow');r.append(el('span','',k),el('b','',v||'—'));br.append(r)});
- back.append(bh,ba,br);back.setAttribute('aria-hidden','true');inner.append(front,back);c.append(inner);
+ back.append(el('div','monthArt'),bh,ba,br);back.setAttribute('aria-hidden','true');inner.append(front,back);c.append(inner);
  if(interactive){c.type='button';c.setAttribute('aria-label','Lật thẻ '+val(row,'title')+' xem tổng quan');c.setAttribute('aria-pressed','false');c.onclick=e=>{if(e.detail!==0&&performance.now()<suppressClickUntil)return;flipCard(row.id)};bindDrag(c,row.id);c.addEventListener('keydown',e=>{if(!flipped&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();const ids=visibleOrder(),from=ids.indexOf(row.id),to=Math.max(0,Math.min(ids.length-1,from+(e.key==='ArrowUp'?-1:1)));if(from!==to){moveVisible(row.id,to);saveOrder()}}})}
  return c;
 }
