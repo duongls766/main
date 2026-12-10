@@ -43,7 +43,7 @@ html{background:#000;min-height:100%;overscroll-behavior-y:none}body{min-height:
 .face{background:var(--art);isolation:isolate}
 .face:before{background:var(--wash,linear-gradient(90deg,#10102522,transparent));z-index:-1}
 .face:after{z-index:2}
-.monthArt{position:absolute;right:0;top:0;width:54%;height:100%;z-index:-2;background-image:url('./wallet-month-art.webp');background-size:200% 600%;background-position:var(--art-x) var(--art-y);background-repeat:no-repeat;mask-image:linear-gradient(90deg,transparent 0%,#000 40%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 40%);pointer-events:none}
+.monthArt{position:absolute;right:2%;top:7%;width:54%;height:auto;aspect-ratio:220 / 150;z-index:-2;background-image:url('./wallet-month-art.webp');background-size:200% 600%;background-position:var(--art-x) var(--art-y);background-repeat:no-repeat;mask-image:radial-gradient(ellipse at 64% 45%,#000 37%,#000e 52%,transparent 86%);-webkit-mask-image:radial-gradient(ellipse at 64% 45%,#000 37%,#000e 52%,transparent 86%);pointer-events:none}
 .back .monthArt{opacity:.22}
 .pass.gold .monthArt{filter:grayscale(1) sepia(1);opacity:.34;mix-blend-mode:multiply}
 .pass.holo .monthArt{opacity:.32;filter:saturate(.7);mix-blend-mode:multiply}
