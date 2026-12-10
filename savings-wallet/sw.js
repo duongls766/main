@@ -1,5 +1,5 @@
 const PREFIX='savings-wallet-pwa-'+self.registration.scope+'-';
-const CACHE=PREFIX+'v5-premium-lighting';
+const CACHE=PREFIX+'v6-local-art-glow';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./art-v8/month-01.webp','./art-v8/month-02.webp','./art-v8/month-03.webp','./art-v8/month-04.webp','./art-v8/month-05.webp','./art-v8/month-06.webp','./art-v8/month-07.webp','./art-v8/month-08.webp','./art-v8/month-09.webp','./art-v8/month-10.webp','./art-v8/month-11.webp','./art-v8/month-12.webp'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

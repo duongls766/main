@@ -54,12 +54,24 @@ html{background:#000;min-height:100%;overscroll-behavior-y:none}body{min-height:
 .pass.gold .face:before{background:linear-gradient(180deg,#fff9db35,transparent 27%),linear-gradient(115deg,transparent 15%,#fff7d340 35%,transparent 54%,#fff7d32b 74%,transparent 92%)}
 .pass.holo .front .monthArt{opacity:.98;filter:drop-shadow(0 3px 5px #45417b35) drop-shadow(0 0 9px #f8e7ff)}
 .pass.holo .back .monthArt{opacity:.15}
-.pass.holo .face{background-size:100% 100%,100% 100%,250% 250%;animation:walletHolo 11s ease-in-out infinite}
+.pass.holo .face{background-size:250% 250%;animation:walletHolo 11s ease-in-out infinite}
 .pass.holo .face:before{background:linear-gradient(115deg,transparent 22%,#ffffff08 35%,#ffffff70 49%,#ffffff12 58%,transparent 74%);background-size:260% 100%;animation:walletShine 6s ease-in-out infinite;z-index:-1}
 .stack.focused>.pass:not(.focusedCard) .face,.stack.focused>.pass:not(.focusedCard) .face:before{animation-play-state:paused}
-@keyframes walletHolo{0%,100%{background-position:0 0,0 0,0% 30%}50%{background-position:0 0,0 0,100% 70%}}
+@keyframes walletHolo{0%,100%{background-position:0% 30%}50%{background-position:100% 70%}}
 @keyframes walletShine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.pass.holo .face,.pass.holo .face:before{animation:none!important}}
+
+/* Keep the bloom local to the artwork, with no viewport-sized filter layer. */
+.face{box-shadow:inset 0 1px 0 #ffffff40;overflow:hidden;clip-path:inset(0 round 15px)}
+.face:before{background:linear-gradient(180deg,#ffffff12,transparent 25%)}
+.artGlow{position:absolute;right:2%;top:3%;width:43%;height:68%;z-index:-3;pointer-events:none;contain:paint;background:radial-gradient(ellipse at 52% 49%,var(--glow,#bdafff) 0%,transparent 68%);opacity:.27}
+.cardWave{z-index:-4}
+.monthArt{filter:none}
+.pass.gold .front .monthArt{filter:grayscale(1) sepia(1) saturate(1.8) brightness(1.13) contrast(1.07);opacity:.94}
+.pass.holo .front .monthArt{filter:none;opacity:.98}
+.pass.gold .artGlow{opacity:.42}
+.pass.holo .artGlow{opacity:.35}
+.stack>.pass.dragging .face{box-shadow:inset 0 0 0 1px #ffffff30}
 </style></head><body><main><header class="top"><h1>Ví</h1><div class="controls"><button class="round" id="refresh" aria-label="Đồng bộ dữ liệu" title="Đồng bộ"><svg class="ico" viewBox="0 0 24 24"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 7"/></svg></button><div class="group"><button id="overview" aria-label="Tổng quan"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg></button><button id="more" aria-label="Tùy chọn"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button></div></div></header><div class="demo" id="demo" hidden>Chưa kết nối Webhook</div><div class="stack" id="stack" aria-label="Sổ tiết kiệm"></div><div id="emptyWallet" class="status" hidden>Chưa có sổ tiết kiệm nào có tiền.</div><div id="stackActions" class="stackActions" hidden><button id="cardDetails" class="detailLink">Chi tiết &amp; lịch sử <span aria-hidden="true">›</span></button></div><div id="status" class="status" role="status" aria-live="polite"></div><button id="connectNotice" class="connectNotice" hidden>Kết nối Webhook</button><button class="round floating" id="search" aria-label="Tìm sổ"><svg class="ico" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></button></main><dialog id="modal"><div class="handle"></div><div class="dialogTop"><h2 id="modalTitle"></h2><button class="round" id="close" aria-label="Đóng">×</button></div><div id="modalBody"></div></dialog>
 <script>
 'use strict';
@@ -111,13 +123,13 @@ function cardMonth(row){const n=Number(row?.numbers?.[1]??row?.cells?.[1]);retur
 function cardTier(n){return Number.isFinite(n)&&n>=10000000?'holo':Number.isFinite(n)&&n>=5000000?'gold':'regular'}
 function theme(e,row){
  const m=cardMonth(row),[a,b,c,glow,fg]=seasonalPalettes[m],tier=cardTier(row?.numbers?.[(state?.map||map).principal]);
- let art='radial-gradient(ellipse at 78% 64%,'+glow+'70 0%,transparent 43%),radial-gradient(ellipse at 13% 94%,'+c+'aa,transparent 56%),linear-gradient(126deg,'+a+' 0%,'+b+' 65%,'+c+' 100%)',ink=fg,light=glow,footer='#111c463d';
+ let art='linear-gradient(126deg,'+a+' 0%,'+b+' 65%,'+c+' 100%)',ink=fg,light=glow,footer='#111c463d';
  e.classList.add(tier);e.dataset.month=String(m+1).padStart(2,'0');
  if(tier==='gold'){
-  art='radial-gradient(ellipse at 79% 64%,#fff7c4a8,transparent 44%),radial-gradient(ellipse at 6% 94%,#ffeab56b,transparent 53%),linear-gradient(125deg,#c68b2f 0%,#e6ad49 20%,#ffe7a2 38%,#d7a144 57%,#f9d67c 74%,#fff0b3 86%,#b98131 100%)';
+  art='linear-gradient(125deg,#c68b2f 0%,#e6ad49 20%,#ffe7a2 38%,#d7a144 57%,#f9d67c 74%,#fff0b3 86%,#b98131 100%)';
   ink='#2d1c08';light='#fff1b4';footer='#82551912';
  }else if(tier==='holo'){
-  art='radial-gradient(ellipse at 79% 64%,#ffffff76,transparent 43%),radial-gradient(ellipse at 10% 95%,#f6bdf44d,transparent 55%),linear-gradient(120deg,#e5baf0,#b9c8ff,#a6edf1,#f4c3e6,#fff0b9,#bfe9e9,#d4bdf8)';
+  art='linear-gradient(120deg,#e5baf0,#b9c8ff,#a6edf1,#f4c3e6,#fff0b9,#bfe9e9,#d4bdf8)';
   ink='#172237';light='#fff0ff';footer='#a6b6e015';
  }
  e.style.setProperty('--art',art);e.style.setProperty('--fg',ink);e.style.setProperty('--glow',light);e.style.setProperty('--footerShade',footer);
@@ -129,7 +141,7 @@ function card(row,interactive=true){
  const inner=el('div','flipInner'),front=el('div','face front'),back=el('div','face back');
  const h=el('div','passHead');h.append(el('span','passName',val(row,'title')||'Sổ '+row.id));
  const b=el('div','passBody');b.append(el('div','balance',open?(val(row,'principal')||'—'):'Chưa mở'));
- const f=el('div','foot'),a=el('div'),z=el('div');a.append(el('div','label','Đáo hạn dự kiến'),el('b','',val(row,'maturity')||'—'));z.append(el('div','label','Lãi kỳ này'),el('b','',val(row,'interest')||'—'));f.append(a,z);front.append(el('div','cardWave'),monthArtwork(row),h,b,f);
+ const f=el('div','foot'),a=el('div'),z=el('div');a.append(el('div','label','Đáo hạn dự kiến'),el('b','',val(row,'maturity')||'—'));z.append(el('div','label','Lãi kỳ này'),el('b','',val(row,'interest')||'—'));f.append(a,z);front.append(el('div','cardWave'),el('div','artGlow'),monthArtwork(row),h,b,f);
 
  const bh=el('div','backHeader');bh.append(el('span','backTitle',val(row,'title')+' · Tổng quan'),el('span','backSubtitle','6 tháng'));
  const ba=el('div');ba.append(el('div','label',open?'Tổng nhận khi đáo hạn':'Trạng thái'),el('div','backAmount',open?(val(row,'total')||'—'):'Chưa mở'));
