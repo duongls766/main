@@ -1,6 +1,6 @@
 const PREFIX='savings-wallet-pwa-'+self.registration.scope+'-';
-const CACHE=PREFIX+'v3-seasonal';
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./wallet-month-art.webp'];
+const CACHE=PREFIX+'v4-individual-art';
+const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./art-v8/month-01.webp','./art-v8/month-02.webp','./art-v8/month-03.webp','./art-v8/month-04.webp','./art-v8/month-05.webp','./art-v8/month-06.webp','./art-v8/month-07.webp','./art-v8/month-08.webp','./art-v8/month-09.webp','./art-v8/month-10.webp','./art-v8/month-11.webp','./art-v8/month-12.webp'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||e.request.headers.has('Authorization'))return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.open(CACHE).then(c=>c.match('./index.html'))));return}if(ASSETS.some(a=>new URL(a,self.registration.scope).href===u.href))e.respondWith(fetch(e.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy)).catch(()=>{})}return r}).catch(()=>caches.open(CACHE).then(c=>c.match(e.request))));});

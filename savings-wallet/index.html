@@ -43,7 +43,10 @@ html{background:#000;min-height:100%;overscroll-behavior-y:none}body{min-height:
 .face{background:var(--art);isolation:isolate}
 .face:before{background:var(--wash,linear-gradient(90deg,#10102522,transparent));z-index:-1}
 .face:after{z-index:2}
-.monthArt{position:absolute;right:2%;top:7%;width:54%;height:auto;aspect-ratio:220 / 150;z-index:-2;background-image:url('./wallet-month-art.webp');background-size:200% 600%;background-position:var(--art-x) var(--art-y);background-repeat:no-repeat;mask-image:radial-gradient(ellipse at 64% 45%,#000 37%,#000e 52%,transparent 86%);-webkit-mask-image:radial-gradient(ellipse at 64% 45%,#000 37%,#000e 52%,transparent 86%);pointer-events:none}
+.monthArt{position:absolute;right:5%;top:5%;width:38%;height:66%;object-fit:contain;object-position:center;z-index:-2;pointer-events:none;display:block}
+.back .monthArt{right:4%;top:5%;width:40%;height:60%}
+.front .balance{max-width:65%;font-size:clamp(23px,7.4vw,35px)}
+.front .foot{z-index:1}
 .back .monthArt{opacity:.22}
 .pass.gold .monthArt{filter:grayscale(1) sepia(1);opacity:.34;mix-blend-mode:multiply}
 .pass.holo .monthArt{opacity:.32;filter:saturate(.7);mix-blend-mode:multiply}
@@ -88,21 +91,22 @@ function moveVisible(id,to){const ids=visibleOrder(),from=ids.indexOf(id);if(fro
 const seasonalPalettes=[['#444b98','#b29de5','#fff'],['#b83d79','#f6a5cd','#fff'],['#7565b7','#d2b9f2','#fff'],['#153f79','#4385bf','#fff'],['#597b39','#b8d685','#172b13'],['#08649a','#5bbde4','#fff'],['#6558a0','#d5a5c9','#fff'],['#293779','#8594d7','#fff'],['#5a4597','#b397df','#fff'],['#a64d32','#eeb47e','#fff'],['#315aa5','#84a9e4','#fff'],['#28568e','#9ac6f5','#fff']];
 function cardMonth(row){const n=Number(row?.numbers?.[1]??row?.cells?.[1]);return Number.isSafeInteger(n)&&n>0?(START_MONTH+n-1)%12:(START_MONTH+row.id-1)%12}
 function cardTier(n){return Number.isFinite(n)&&n>=10000000?'holo':Number.isFinite(n)&&n>=5000000?'gold':'regular'}
-function theme(e,row){const m=cardMonth(row),[a,b,fg]=seasonalPalettes[m],tier=cardTier(row?.numbers?.[(state?.map||map).principal]);let art='linear-gradient(125deg,'+a+','+b+')',ink=fg;e.classList.add(tier);e.style.setProperty('--art-x',m%2?'100%':'0%');e.style.setProperty('--art-y',(Math.floor(m/2)*20)+'%');if(tier==='gold'){art='linear-gradient(124deg,#a87329 0%,#e4b966 19%,#ffe7aa 34%,#d4a04b 49%,#f8d88d 65%,#b58134 85%,#efca7c 100%)';ink='#342308'}else if(tier==='holo'){art='linear-gradient(115deg,#d2c4ff,#b6f1e2,#b9d9ff,#f8cced,#fff0bf,#c4ebf3,#d2c4ff)';ink='#172237'}e.style.setProperty('--art',art);e.style.setProperty('--fg',ink);e.style.setProperty('--wash',tier==='regular'&&ink==='#fff'?'linear-gradient(90deg,#10102544 0%,#10102516 55%,transparent)':'linear-gradient(90deg,#ffffff22,transparent)')}
+function theme(e,row){const m=cardMonth(row),[a,b,fg]=seasonalPalettes[m],tier=cardTier(row?.numbers?.[(state?.map||map).principal]);let art='linear-gradient(125deg,'+a+','+b+')',ink=fg;e.classList.add(tier);e.dataset.month=String(m+1).padStart(2,'0');if(tier==='gold'){art='linear-gradient(124deg,#a87329 0%,#e4b966 19%,#ffe7aa 34%,#d4a04b 49%,#f8d88d 65%,#b58134 85%,#efca7c 100%)';ink='#342308'}else if(tier==='holo'){art='linear-gradient(115deg,#d2c4ff,#b6f1e2,#b9d9ff,#f8cced,#fff0bf,#c4ebf3,#d2c4ff)';ink='#172237'}e.style.setProperty('--art',art);e.style.setProperty('--fg',ink);e.style.setProperty('--wash',tier==='regular'&&ink==='#fff'?'linear-gradient(90deg,#10102544 0%,#10102516 55%,transparent)':'linear-gradient(90deg,#ffffff22,transparent)')}
 
+function monthArtwork(row){const img=el('img','monthArt');img.src='./art-v8/month-'+String(cardMonth(row)+1).padStart(2,'0')+'.webp';img.alt='';img.decoding='async';img.draggable=false;return img}
 function card(row,interactive=true){
  const open=!!row.history?.length,c=el(interactive?'button':'div','pass'+(open?'':' unopened'));theme(c,row);c.dataset.id=row.id;
  const inner=el('div','flipInner'),front=el('div','face front'),back=el('div','face back');
  const h=el('div','passHead');h.append(el('span','passName',val(row,'title')||'Sổ '+row.id));
  const b=el('div','passBody');b.append(el('div','balance',open?(val(row,'principal')||'—'):'Chưa mở'));
- const f=el('div','foot'),a=el('div'),z=el('div');a.append(el('div','label','Đáo hạn dự kiến'),el('b','',val(row,'maturity')||'—'));z.append(el('div','label','Lãi kỳ này'),el('b','',val(row,'interest')||'—'));f.append(a,z);front.append(el('div','monthArt'),h,b,f);
+ const f=el('div','foot'),a=el('div'),z=el('div');a.append(el('div','label','Đáo hạn dự kiến'),el('b','',val(row,'maturity')||'—'));z.append(el('div','label','Lãi kỳ này'),el('b','',val(row,'interest')||'—'));f.append(a,z);front.append(monthArtwork(row),h,b,f);
 
  const bh=el('div','backHeader');bh.append(el('span','backTitle',val(row,'title')+' · Tổng quan'),el('span','backSubtitle','6 tháng'));
  const ba=el('div');ba.append(el('div','label',open?'Tổng nhận khi đáo hạn':'Trạng thái'),el('div','backAmount',open?(val(row,'total')||'—'):'Chưa mở'));
  const br=el('div','backRows');
  const data=open?[['Gốc tái tục',val(row,'principal')],['Lãi kỳ này',val(row,'interest')],['Lãi suất',val(row,'rate')],['Lãi suất thực',row.cells[12]],['Đáo hạn dự kiến',val(row,'maturity')]]:[['Kỳ hạn','6 tháng'],['Tổng gốc','—'],['Lãi kỳ này','—']];
  data.forEach(([k,v])=>{const r=el('div','backRow');r.append(el('span','',k),el('b','',v||'—'));br.append(r)});
- back.append(el('div','monthArt'),bh,ba,br);back.setAttribute('aria-hidden','true');inner.append(front,back);c.append(inner);
+ back.append(monthArtwork(row),bh,ba,br);back.setAttribute('aria-hidden','true');inner.append(front,back);c.append(inner);
  if(interactive){c.type='button';c.setAttribute('aria-label','Lật thẻ '+val(row,'title')+' xem tổng quan');c.setAttribute('aria-pressed','false');c.onclick=e=>{if(e.detail!==0&&performance.now()<suppressClickUntil)return;flipCard(row.id)};bindDrag(c,row.id);c.addEventListener('keydown',e=>{if(!flipped&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();const ids=visibleOrder(),from=ids.indexOf(row.id),to=Math.max(0,Math.min(ids.length-1,from+(e.key==='ArrowUp'?-1:1)));if(from!==to){moveVisible(row.id,to);saveOrder()}}})}
  return c;
 }
